@@ -1,0 +1,74 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+    'config:best-practices',
+    'helpers:pinGitHubActionDigests',
+    'docker:pinDigests',
+    'security:openssf-scorecard',
+    ':dependencyDashboard',
+    ':rebaseStalePrs',
+  ],
+  internalChecksFilter: 'strict',
+  minimumReleaseAge: '7 days',
+  branchPrefix: 'renovate/',
+  gitAuthor: 'odg-bot-renovate[bot] <363089063+odg-bot-renovate[bot]@users.noreply.github.com>',
+  gitIgnoredAuthors: [
+    '363089063+odg-bot-renovate[bot]@users.noreply.github.com',
+  ],
+  prConcurrentLimit: 0,
+  prHourlyLimit: 0,
+  automerge: false,
+  automergeType: 'pr',
+  vulnerabilityAlerts: {
+    minimumReleaseAge: null,
+    automerge: false,
+  },
+  packageRules: [
+    {
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      matchUpdateTypes: [
+        'patch',
+        'digest',
+        'pinDigest',
+      ],
+      automerge: true,
+    },
+    {
+      matchManagers: [
+        'github-actions',
+      ],
+      automerge: true,
+    },
+  ],
+  postUpgradeTasks: {
+    commands: [
+      // sync the `version:` of resources in .ocm/component-constructor.yaml with the
+      // imageReference updated by the customManager below
+      'python3 .ci/renovate-sync-ocm',
+    ],
+    fileFilters: ['.ocm/component-constructor.yaml'],
+    executionMode: 'branch',
+  },
+  customManagers: [
+    {
+      // Track the Renovate version used in the workflow
+      customType: 'regex',
+      managerFilePatterns: ['.github/workflows/renovate.yml'],
+      matchStrings: ["renovate-version:\\s*'(?<currentValue>[^'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'"],
+      depNameTemplate: 'ghcr.io/renovatebot/renovate',
+      datasourceTemplate: 'docker',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['.ocm/component-constructor.yaml'],
+      matchStrings: [
+        'imageReference:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'
+      ],
+      datasourceTemplate: 'docker',
+    },
+  ],
+}
