@@ -47,4 +47,23 @@
       dependencyDashboardApproval: true,
     },
   ],
+  postUpgradeTasks: {
+    commands: [
+      // sync the `version:` of resources in .ocm/component-constructor.yaml with the
+      // imageReference updated by the customManager below
+      'python3 .ci/renovate-sync-ocm',
+    ],
+    fileFilters: ['.ocm/component-constructor.yaml'],
+    executionMode: 'branch',
+  },
+  customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['.ocm/component-constructor.yaml'],
+      matchStrings: [
+        'imageReference:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'
+      ],
+      datasourceTemplate: 'docker',
+    },
+  ],
 }
