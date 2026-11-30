@@ -1,0 +1,50 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+    'config:best-practices',
+    'helpers:pinGitHubActionDigests',
+    'docker:pinDigests',
+    'security:openssf-scorecard',
+    ':dependencyDashboard',
+    ':rebaseStalePrs',
+  ],
+  internalChecksFilter: 'strict',
+  minimumReleaseAge: '7 days',
+  branchPrefix: 'renovate/',
+  prConcurrentLimit: 0,
+  // Placeholder image values (~ / null) in this file are runtime-substituted
+  // and have no upstream to track; deps would attempt Docker Hub lookups and fail.
+  ignorePaths: [
+    'charts/prometheus-operator/values.yaml',
+  ],
+  prHourlyLimit: 0,
+  automerge: false,
+  automergeType: 'pr',
+  vulnerabilityAlerts: {
+    minimumReleaseAge: null,
+    automerge: false,
+  },
+  packageRules: [
+    {
+      matchUpdateTypes: [
+        'patch',
+        'digest',
+        'pinDigest',
+      ],
+      automerge: true,
+    },
+    {
+      matchManagers: [
+        'github-actions',
+      ],
+      automerge: true,
+    },
+    {
+      matchUpdateTypes: [
+        'major',
+      ],
+      dependencyDashboardApproval: true,
+    },
+  ],
+}
