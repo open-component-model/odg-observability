@@ -36,11 +36,11 @@ resources:
       imageReference: quay.io/prometheus-operator/prometheus-operator:v0.94.1
   - name: prometheus
     type: ociImage
-    version: v3.15.0
+    version: v3.16.0
     relation: external
     access:
       type: OCIImage/v1
-      imageReference: docker.io/prom/prometheus:v3.15.0-distroless
+      imageReference: docker.io/prom/prometheus:v3.16.0-distroless
   - name: prometheus-config-reloader
     type: ociImage
     version: v0.94.1
