@@ -85,11 +85,11 @@ resources:
       imageReference: docker.io/persesdev/perses:v0.54.0
   - name: k8s-sidecar
     type: ociImage
-    version: 2.13.3
+    version: 2.14.3
     relation: external
     access:
       type: OCIImage/v1
-      imageReference: docker.io/kiwigrid/k8s-sidecar:2.13.3
+      imageReference: docker.io/kiwigrid/k8s-sidecar:2.14.3
   - name: odg-extension-definitions
     type: odg-extension
     version: "${VERSION}"

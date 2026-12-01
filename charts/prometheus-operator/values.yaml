@@ -112,7 +112,7 @@ perses-app:
       # contains a registry (i.e. the default below), the helper uses it verbatim, so keep
       # it in sync with the ociImage entry in .ocm/component-constructor.yaml.
       repository: docker.io/kiwigrid/k8s-sidecar
-      tag: 2.13.3
+      tag: 2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
     resources:
       requests:
         memory: 64Mi
