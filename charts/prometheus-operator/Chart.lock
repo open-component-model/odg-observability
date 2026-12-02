@@ -4,6 +4,6 @@ dependencies:
   version: 8.6.0
 - name: perses
   repository: https://perses.github.io/helm-charts
-  version: 0.23.3
-digest: sha256:e20df453b2ed7736c15573d05288042ea0fba7b8b544169e5825aeb42896b782
-generated: "2026-10-28T13:38:31.687858+01:00"
+  version: 0.24.0
+digest: sha256:f5d6ab8b4459c1b659bb6726e557adbe7ae8cdd7d179264c6e7df9c2a37575f7
+generated: "2026-12-02T11:59:03.506989043Z"
