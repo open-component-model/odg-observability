@@ -90,29 +90,3 @@ resources:
     access:
       type: OCIImage/v1
       imageReference: docker.io/kiwigrid/k8s-sidecar:2.14.3@sha256:84df4f4f53bedc59e72f594f58047a1f98f8aebc4326533f0c7170b2748e6840
-  - name: odg-extension-definitions
-    type: odg-extension
-    version: "${VERSION}"
-    relation: local
-    input:
-      type: Dir/v1
-      path: ./extension-definitions
-      compress: true
-  - name: prometheus-operator
-    type: helmchart-imagemap
-    version: "${VERSION}"
-    extraIdentity:
-      type: helmchart-imagemap
-    relation: local
-    input:
-      type: File/v1
-      path: helmchart-imagemaps/prometheus-operator.json
-  - name: telemetry
-    type: helmchart-imagemap
-    version: "${VERSION}"
-    extraIdentity:
-      type: helmchart-imagemap
-    relation: local
-    input:
-      type: File/v1
-      path: helmchart-imagemaps/telemetry.json
