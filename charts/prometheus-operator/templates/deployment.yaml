@@ -4,7 +4,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ $podName }}
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: {{ $podName }}
 spec:
@@ -38,7 +38,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-egress-from-prometheus-operator
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:
@@ -52,7 +52,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-egress-from-kube-state-metrics
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:
@@ -66,7 +66,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-ingress-to-kube-state-metrics
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:

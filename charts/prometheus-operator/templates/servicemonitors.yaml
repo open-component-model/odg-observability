@@ -2,7 +2,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: envoy-gateway
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -17,7 +17,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: kube-state-metrics
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -40,7 +40,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: prometheus-self
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -56,7 +56,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: perses
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:

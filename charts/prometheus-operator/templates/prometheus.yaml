@@ -4,14 +4,14 @@ apiVersion: monitoring.coreos.com/v1
 kind: Prometheus
 metadata:
   name: {{ $podName }}
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
   labels:
     app: {{ $podName }}
 spec:
   serviceAccountName: prometheus
   serviceMonitorNamespaceSelector:
     matchLabels:
-      kubernetes.io/metadata.name: {{ .Values.target_namespace | default .Release.Namespace }}
+      kubernetes.io/metadata.name: {{ .Release.Namespace }}
   serviceMonitorSelector:
     matchLabels:
       app: {{ $podName }}
@@ -31,7 +31,7 @@ spec:
   {{- if .Values.alertmanager.enabled }}
   alerting:
     alertmanagers:
-      - namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+      - namespace: {{ .Release.Namespace }}
         name: alertmanager-operated
         port: web
   {{- end }}
@@ -46,7 +46,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-egress-from-prometheus
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:
@@ -60,7 +60,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-ingress-to-prometheus
-  namespace: {{ .Values.target_namespace | default .Release.Namespace }}
+  namespace: {{ .Release.Namespace }}
 spec:
   podSelector:
     matchLabels:

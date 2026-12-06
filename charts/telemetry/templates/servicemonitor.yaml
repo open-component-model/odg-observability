@@ -7,7 +7,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: otel-collector-metrics
-  namespace: {{ .Values.target_namespace | default .Values.observedNamespace | default .Release.Namespace }}
+  namespace: {{ .Values.observedNamespace | default .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -26,7 +26,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: otel-collector-cluster-metrics
-  namespace: {{ .Values.target_namespace | default .Values.observedNamespace | default .Release.Namespace }}
+  namespace: {{ .Values.observedNamespace | default .Release.Namespace }}
   labels:
     app: prometheus
 spec:

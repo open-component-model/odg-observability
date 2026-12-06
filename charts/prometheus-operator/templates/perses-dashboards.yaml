@@ -10,7 +10,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: perses-dashboard-{{ base $path | trimSuffix ".yaml" }}
-  namespace: {{ $.Values.target_namespace | default $.Release.Namespace }}
+  namespace: {{ $.Release.Namespace }}
   labels:
     perses.dev/resource: "true"
 data:
