@@ -120,6 +120,14 @@ opentelemetry-collector:
   image:
     repository: otel/opentelemetry-collector-contrib
     tag: 0.163.2
+  # upstream default is {}; UID stays unchanged (no preset forcing runAsUser: 0 is enabled)
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   podLabels:
     networking.gardener.cloud/to-kubelet: "allowed"
     networking.gardener.cloud/to-apiserver: "allowed"
@@ -208,6 +216,14 @@ opentelemetry-collector-cluster:
   image:
     repository: otel/opentelemetry-collector-contrib
     tag: 0.163.2
+  # upstream default is {}; UID stays unchanged (no preset forcing runAsUser: 0 is enabled)
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   podLabels:
     networking.gardener.cloud/to-apiserver: "allowed"
   # k8sClusterReceiver does a WaitForCacheSync (up to 30s) before the first
@@ -273,6 +289,15 @@ metrics-operator:
   image:
     repository: ghcr.io/openmcp-project/images/metrics-operator
     tag: v1.2.1
+  # shared by the operator container and the -init init container (upstream: runAsNonRoot only)
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   metrics:
     service:
       enabled: true
