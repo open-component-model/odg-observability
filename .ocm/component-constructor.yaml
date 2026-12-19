@@ -37,11 +37,11 @@ resources:
       imageReference: quay.io/prometheus-operator/prometheus-operator:v0.94.1@sha256:ee7157809d227e2f9c112b329a9732bca4eb65d4df157ce83111f4debe4646fd
   - name: prometheus
     type: ociImage
-    version: v3.16.0
+    version: v3.17.0
     relation: external
     access:
       type: OCIImage/v1
-      imageReference: docker.io/prom/prometheus:v3.16.0-distroless@sha256:b3e1df0b7003c8222c9f79e679b2ec9c8f993803d36839d7f139eef5cc64119b
+      imageReference: docker.io/prom/prometheus:v3.17.0-distroless@sha256:cc27bd40a811a539a63172b72dfe244b1c20a61ef64636d15c237b0e680e03b9
   - name: prometheus-config-reloader
     type: ociImage
     version: v0.94.1
