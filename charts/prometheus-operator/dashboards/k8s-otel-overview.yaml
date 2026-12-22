@@ -1,6 +1,8 @@
-# Pod/container metrics from the kubeletstats receiver (telemetry-opentelemetry-collector
-# job) and cluster state from the k8s_cluster receiver (-cluster job), both via :8889.
-# Requires telemetry.otelMetrics.enabled=true.
+# Pod/container metrics (kubeletstats receiver) and cluster state (k8s_cluster receiver) in the
+# OTel naming (k8s_pod_*, k8s_deployment_*, ...). Source-agnostic: either the bundled collectors
+# of the telemetry chart (otelMetrics.enabled=true, scraped on :8889) or an external OTel stack
+# pushing the same metrics via OTLP (e.g. the Kyma Telemetry runtime input). Without the bundled
+# collector there is no k8s_node_condition, so the "Nodes Ready" panel stays empty.
 kind: Dashboard
 metadata:
   name: k8s-otel-overview
@@ -26,7 +28,7 @@ spec:
             name: prometheus
           labelName: k8s_namespace_name
           matchers:
-          - k8s_pod_cpu_usage{job=~"telemetry-opentelemetry-collector.*"}
+          - k8s_pod_cpu_usage
   panels:
     nodes_ready:
       kind: Panel
@@ -49,8 +51,8 @@ spec:
                   name: prometheus
                 # k8scluster encodes state as the VALUE (1=true, 0=false, -1=unknown),
                 # not as a `status` label like kube-state-metrics does. Cluster-state
-                # metrics live on the single-replica -cluster job, not the daemonset.
-                query: sum(k8s_node_condition{job="telemetry-opentelemetry-collector-cluster", condition="Ready"} > 0) or vector(0)
+                # metrics come from the k8s_cluster receiver (single replica, no duplicate series).
+                query: sum(k8s_node_condition{condition="Ready"} > 0) or vector(0)
     pod_cpu_util:
       kind: Panel
       spec:
@@ -72,7 +74,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus
                 # pod/container metrics come from the DaemonSet's kubeletstats receiver
-                query: sum by (k8s_pod_name) (k8s_pod_cpu_usage{job="telemetry-opentelemetry-collector", k8s_namespace_name="$namespace"}) * 1000
+                query: sum by (k8s_pod_name) (k8s_pod_cpu_usage{k8s_namespace_name="$namespace"}) * 1000
     pod_mem_util:
       kind: Panel
       spec:
@@ -93,7 +95,7 @@ spec:
                 datasource:
                   kind: PrometheusDatasource
                   name: prometheus
-                query: sum by (k8s_pod_name) (k8s_pod_memory_working_set_bytes{job="telemetry-opentelemetry-collector", k8s_namespace_name="$namespace"})
+                query: sum by (k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_namespace_name="$namespace"})
     deployment_replicas:
       kind: Panel
       spec:
@@ -114,7 +116,7 @@ spec:
                 datasource:
                   kind: PrometheusDatasource
                   name: prometheus
-                query: sum by (k8s_deployment_name) (k8s_deployment_desired{job="telemetry-opentelemetry-collector-cluster", k8s_namespace_name="$namespace"})
+                query: sum by (k8s_deployment_name) (k8s_deployment_desired{k8s_namespace_name="$namespace"})
                 seriesNameFormat: "{{k8s_deployment_name}} desired"
         - kind: TimeSeriesQuery
           spec:
@@ -124,7 +126,7 @@ spec:
                 datasource:
                   kind: PrometheusDatasource
                   name: prometheus
-                query: sum by (k8s_deployment_name) (k8s_deployment_available{job="telemetry-opentelemetry-collector-cluster", k8s_namespace_name="$namespace"})
+                query: sum by (k8s_deployment_name) (k8s_deployment_available{k8s_namespace_name="$namespace"})
                 seriesNameFormat: "{{k8s_deployment_name}} available"
     cluster_label_check:
       kind: Panel
@@ -146,7 +148,7 @@ spec:
                 datasource:
                   kind: PrometheusDatasource
                   name: prometheus
-                query: count by (k8s_cluster_name) ({job=~"telemetry-opentelemetry-collector.*", __name__=~"k8s_.+|container_.+|system_.+"})
+                query: count by (k8s_cluster_name) ({__name__=~"k8s_.+|system_.+"})
   layouts:
   - kind: Grid
     spec:

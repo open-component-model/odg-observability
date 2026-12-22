@@ -10,8 +10,19 @@ metadata:
 spec:
   serviceAccountName: prometheus
   serviceMonitorNamespaceSelector:
+    {{- if .Values.prometheus.extraMonitorNamespaces }}
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: In
+        values:
+          - {{ .Release.Namespace }}
+          {{- range .Values.prometheus.extraMonitorNamespaces }}
+          - {{ . }}
+          {{- end }}
+    {{- else }}
     matchLabels:
       kubernetes.io/metadata.name: {{ .Release.Namespace }}
+    {{- end }}
   serviceMonitorSelector:
     matchLabels:
       app: {{ $podName }}
@@ -28,6 +39,12 @@ spec:
   initContainers:
   - name: init-config-reloader
     image: {{ include "image" (index .Values "prometheus-config-reloader" "image") }} # indexing required since `-` is not allowed in variable names
+  {{- if .Values.prometheus.otlp.enabled }}
+  enableOTLPReceiver: true
+  otlp:
+    promoteResourceAttributes:
+      {{- toYaml .Values.prometheus.otlp.promoteResourceAttributes | nindent 6 }}
+  {{- end }}
   {{- if .Values.alertmanager.enabled }}
   alerting:
     alertmanagers:
@@ -78,3 +95,12 @@ spec:
       ports:
         - protocol: TCP
           port: 9090
+    {{- range .Values.prometheus.otlp.allowFromNamespaces }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+      ports:
+        - protocol: TCP
+          port: 9090
+    {{- end }}

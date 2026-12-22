@@ -1,4 +1,4 @@
-{{- if .Values.prometheus.integration.enabled }}
+{{- if and .Values.collector.enabled .Values.prometheus.integration.enabled }}
 # Exposes the otel-collector's :8889 prometheus exporter to the sibling
 # prometheus-operator chart. Its Prometheus CR selects ServiceMonitors by the
 # label `app: prometheus` (see charts/prometheus-operator/templates/prometheus.yaml).

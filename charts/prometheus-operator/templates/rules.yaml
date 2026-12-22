@@ -17,8 +17,8 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: BacklogItem unclaimed for >24h on {{ "{{" }} $labels.exported_service {{ "}}" }}.
-            description: 'The oldest unclaimed BacklogItem for service {{ "{{" }} $labels.exported_service {{ "}}" }} in namespace {{ "{{" }} $labels.namespace {{ "}}" }} has been waiting for {{ "{{" }} $value | printf "%.1f" {{ "}}" }} hours.'
+            summary: BacklogItem unclaimed for >24h on {{ "{{" }} $labels.{{ .Values.odgServiceLabel }} {{ "}}" }}.
+            description: 'The oldest unclaimed BacklogItem for service {{ "{{" }} $labels.{{ .Values.odgServiceLabel }} {{ "}}" }} in namespace {{ "{{" }} $labels.namespace {{ "}}" }} has been waiting for {{ "{{" }} $value | printf "%.1f" {{ "}}" }} hours.'
     - name: kubernetes-apps
       rules:
         - alert: KubePodCrashLooping
@@ -74,6 +74,7 @@ spec:
             summary: Pod container waiting longer than 1 hour.
             description: 'pod/{{ "{{" }} $labels.pod {{ "}}" }} in namespace {{ "{{" }} $labels.namespace {{ "}}" }} on container {{ "{{" }} $labels.container {{ "}}" }} has been in waiting state for longer than 1 hour. (reason: "{{ "{{" }} $labels.reason {{ "}}" }}")'
 
+{{- if .Values.pvcUsageAlert.enabled }}
     - name: kubernetes-volumes
       rules:
         - alert: KubePersistentVolumeClaimUsageHigh
@@ -90,3 +91,4 @@ spec:
           annotations:
             summary: PVC usage above 80%.
             description: 'PVC {{ "{{" }} $labels.k8s_namespace_name {{ "}}" }}/{{ "{{" }} $labels.k8s_persistentvolumeclaim_name {{ "}}" }} (pod {{ "{{" }} $labels.k8s_pod_name {{ "}}" }}) has {{ "{{" }} $value | humanizePercentage {{ "}}" }} free space left.'
+{{- end }}

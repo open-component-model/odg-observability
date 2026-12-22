@@ -5,6 +5,7 @@
 # lives in one place; supersedes the overlay previously applied by
 # service-provider-odg/local-telemetry/telemetry.sh (removed there).
 # Pod selectors must match the subchart's own labels (name + instance).
+{{- if .Values.collector.enabled }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -112,6 +113,7 @@ spec:
         - ipBlock: { cidr: 0.0.0.0/0 }
       ports:
         - { port: 10250, protocol: TCP }
+{{- end }}
 {{- end }}
 {{- if .Values.otelMetrics.enabled }}
 ---

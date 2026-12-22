@@ -39,6 +39,11 @@ stringData:
     receivers:
       - name: "null"
 {{- if .Values.alertmanager.slack.enabled }}
+{{- /* Credentials: an existing Secret (existingSecret.name) or the Secret rendered from slack.apiURL / slack.token */ -}}
+{{- $existing := .Values.alertmanager.slack.existingSecret | default dict }}
+{{- $secretName := $existing.name | default "alertmanager-slack" }}
+{{- $apiURLKey := $existing.apiURLKey | default "apiURL" }}
+{{- $tokenKey := $existing.tokenKey | default "token" }}
 ---
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: AlertmanagerConfig
@@ -59,16 +64,17 @@ spec:
       slackConfigs:
         - channel: {{ .Values.alertmanager.slack.channel | required "alertmanager.slack.channel is required" | quote }}
           apiURL:
-            name: alertmanager-slack
-            key: apiURL
+            name: {{ $secretName }}
+            key: {{ $apiURLKey }}
           httpConfig:
             authorization:
               credentials:
-                name: alertmanager-slack
-                key: token
+                name: {{ $secretName }}
+                key: {{ $tokenKey }}
           sendResolved: true
           title: {{ .Values.alertmanager.slack.title | toYaml | indent 10 | trim }}
           text: {{ .Values.alertmanager.slack.text | toYaml | indent 10 | trim }}
+{{- if not $existing.name }}
 ---
 apiVersion: v1
 kind: Secret
@@ -79,6 +85,7 @@ type: Opaque
 stringData:
   apiURL: {{ .Values.alertmanager.slack.apiURL | required "alertmanager.slack.apiURL is required" | quote }}
   token: {{ .Values.alertmanager.slack.token | required "alertmanager.slack.token is required" | quote }}
+{{- end }}
 {{- end }}
 ---
 apiVersion: networking.k8s.io/v1

@@ -1,3 +1,11 @@
+## ─── Bundled OpenTelemetry collector ────────────────────────────────────────
+# false: don't deploy the collector DaemonSet (nor the cluster collector, its config,
+# RBAC, NetworkPolicies and ServiceMonitors). Use this when an external OTel stack
+# already exists (e.g. the Kyma Telemetry module); then also set otelMetrics.enabled=false
+# and metrics.dataSink.endpoint. Only the metrics-operator + Metric CRs remain.
+collector:
+  enabled: true
+
 ## ─── Signals & scope ────────────────────────────────────────────────────────
 
 # Namespace whose pods are observed (filelog include glob + k8sattributes watch scope)
@@ -55,6 +63,10 @@ debugVerbosity: basic          # basic | normal | detailed | summary; "" disable
 metrics:
   enabled: true                # install DataSink + Metric CRs
   interval: 1m
+  dataSink:
+    # OTLP gRPC endpoint the metrics-operator pushes to. Empty = the bundled collector
+    # Service (requires collector.enabled=true).
+    endpoint: ""
   # Metric CRs target pods in `observedNamespace` — that value (top of file)
   # is the one knob. More metrics (BacklogItems, …) get added to
   # templates/metrics.yaml as the need shows up.
@@ -120,6 +132,14 @@ opentelemetry-collector:
   image:
     repository: otel/opentelemetry-collector-contrib
     tag: 0.163.2
+  # upstream default is {}; UID stays unchanged (no preset forcing runAsUser: 0 is enabled)
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   podLabels:
     networking.gardener.cloud/to-kubelet: "allowed"
     networking.gardener.cloud/to-apiserver: "allowed"
@@ -208,6 +228,14 @@ opentelemetry-collector-cluster:
   image:
     repository: otel/opentelemetry-collector-contrib
     tag: 0.163.2
+  # upstream default is {}; UID stays unchanged (no preset forcing runAsUser: 0 is enabled)
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   podLabels:
     networking.gardener.cloud/to-apiserver: "allowed"
   # k8sClusterReceiver does a WaitForCacheSync (up to 30s) before the first
@@ -273,6 +301,15 @@ metrics-operator:
   image:
     repository: ghcr.io/openmcp-project/images/metrics-operator
     tag: v1.2.1
+  # shared by the operator container and the -init init container (upstream: runAsNonRoot only)
+  securityContext:
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
   metrics:
     service:
       enabled: true

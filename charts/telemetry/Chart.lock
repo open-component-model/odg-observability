@@ -8,5 +8,5 @@ dependencies:
 - name: metrics-operator
   repository: oci://ghcr.io/openmcp-project/charts
   version: v1.2.1
-digest: sha256:865db3f5ae0b433823f4e841f0c037302b4fff49aaefe05878cf4193219de299
-generated: "2026-11-05T10:35:11.531619+01:00"
+digest: sha256:4dfc483c37f6151d11dc67c984b79686baa9fe78149e9464b1137f3befacd116
+generated: "2026-12-21T14:31:50.164356+01:00"

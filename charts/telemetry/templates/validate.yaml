@@ -1,0 +1,3 @@
+{{- if and (not .Values.collector.enabled) .Values.otelMetrics.enabled }}
+{{- fail "otelMetrics.enabled=true requires collector.enabled=true (kubeletstats/k8s_cluster receivers run in the bundled collectors)" }}
+{{- end }}

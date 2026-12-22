@@ -1,3 +1,4 @@
+{{- if .Values.collector.enabled }}
 # NOTE: config changes to this ConfigMap do NOT auto-roll the DaemonSet.
 # The subchart's checksum/config annotation hashes its own (unused) relay, not
 # this ConfigMap. Run `kubectl rollout restart` after changes — see values.yaml
@@ -257,3 +258,4 @@ data:
             - debug
             {{- end }}
     {{- end }}
+{{- end }}

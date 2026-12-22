@@ -3,7 +3,8 @@
 # labeled perses.dev/resource: "true" into /etc/perses/provisioning, so dashboards join the
 # "prometheus" datasource (templates/perses.yaml) as provisioning. File name must match the
 # dashboard metadata.name: dashboards/<name>.yaml (perses provisioning reads .yaml and .json,
-# we use yaml for diff-friendliness).
+# we use yaml for diff-friendliness). The ODG service label in the queries (`exported_service`)
+# is replaced by .Values.odgServiceLabel.
 {{- range $path, $_ := .Files.Glob "dashboards/*.yaml" }}
 ---
 apiVersion: v1
@@ -15,6 +16,6 @@ metadata:
     perses.dev/resource: "true"
 data:
   {{ base $path }}: |
-{{ $.Files.Get $path | indent 4 }}
+{{ $.Files.Get $path | replace "exported_service" $.Values.odgServiceLabel | indent 4 }}
 {{- end }}
 {{- end }}
