@@ -39,3 +39,13 @@ When unset, fall through to KSM's native registry+repository assembly so default
   {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Plain semver (v<major>.<minor>.<patch>) of an image tag for the operator CRs' `spec.version`, which the
+operator parses as semver to gate features. Drops a pinned digest (`@sha256:...`) and suffixes such as
+`-distroless`, which semver would treat as a pre-release. Renders nothing if the tag carries no version
+(e.g. a bare `sha256:...`), so callers can omit the field.
+*/}}
+{{- define "image.version" -}}
+{{- regexFind "^v?[0-9]+\\.[0-9]+\\.[0-9]+" (required "$.tag is required" $.tag) -}}
+{{- end -}}

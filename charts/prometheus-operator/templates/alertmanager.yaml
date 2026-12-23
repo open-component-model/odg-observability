@@ -10,7 +10,11 @@ metadata:
     app: {{ $name }}
 spec:
   image: {{ include "image" .Values.alertmanager.image }}
-  version: {{ .Values.alertmanager.image.tag }}
+  # The operator parses spec.version as semver, so it gets the plain version (`v0.34.0@sha256:…` -> `v0.34.0`);
+  # spec.image above keeps the full digest-pinned reference.
+  {{- with include "image.version" .Values.alertmanager.image }}
+  version: {{ . }}
+  {{- end }}
   containers:
     - name: config-reloader
       image: {{ include "image" (index .Values "prometheus-config-reloader" "image") }}
