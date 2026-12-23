@@ -7,7 +7,7 @@ dependencies:
   # DaemonSet collector (logs/traces/hostmetrics + prometheus exporter). Disable with
   # collector.enabled=false when an external OTel stack (e.g. Kyma Telemetry) is used.
   - name: opentelemetry-collector
-    version: 0.177.0
+    version: 0.185.0
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
     condition: collector.enabled
   # Second, aliased instance of the same sub-chart: a single-replica Deployment
@@ -15,7 +15,7 @@ dependencies:
   # from every node, so a DaemonSet would emit N-1 duplicate series. Enabled
   # only when otelMetrics.enabled=true.
   - name: opentelemetry-collector
-    version: 0.177.0
+    version: 0.185.0
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
     alias: opentelemetry-collector-cluster
     condition: otelMetrics.enabled

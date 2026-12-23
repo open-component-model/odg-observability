@@ -1,12 +1,12 @@
 dependencies:
 - name: opentelemetry-collector
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-  version: 0.177.0
+  version: 0.185.0
 - name: opentelemetry-collector
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-  version: 0.177.0
+  version: 0.185.0
 - name: metrics-operator
   repository: oci://ghcr.io/openmcp-project/charts
   version: v1.2.1
-digest: sha256:4dfc483c37f6151d11dc67c984b79686baa9fe78149e9464b1137f3befacd116
-generated: "2026-12-21T14:31:50.164356+01:00"
+digest: sha256:8bf630bc9be2cf9538144fff0cefc6f2b5a8f9e00cbcfa256bb09024091e0814
+generated: "2026-12-23T11:13:55.355326267Z"
