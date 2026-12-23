@@ -1,6 +1,15 @@
 {{- if .Values.alertmanager.enabled }}
 {{- $name := "alertmanager" }}
 
+# Alertmanager only receives alerts and posts them to Slack, it never talks to the Kubernetes API. A dedicated
+# ServiceAccount without a mounted token keeps it off the namespace's `default` ServiceAccount.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
 apiVersion: monitoring.coreos.com/v1
 kind: Alertmanager
 metadata:
@@ -9,6 +18,8 @@ metadata:
   labels:
     app: {{ $name }}
 spec:
+  serviceAccountName: {{ $name }}
+  automountServiceAccountToken: false
   image: {{ include "image" .Values.alertmanager.image }}
   # The operator parses spec.version as semver, so it gets the plain version (`v0.34.0@sha256:…` -> `v0.34.0`);
   # spec.image above keeps the full digest-pinned reference.
@@ -21,6 +32,19 @@ spec:
   initContainers:
     - name: init-config-reloader
       image: {{ include "image" (index .Values "prometheus-config-reloader" "image") }}
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      memory: 32Mi
+      cpu: 10m
+    limits:
+      memory: 128Mi
   replicas: 1
   alertmanagerConfigMatcherStrategy:
     type: None
@@ -104,7 +128,21 @@ spec:
   policyTypes:
     - Egress
   egress:
-    - {}
+    {{- include "netpol.egress.dns" . | nindent 4 }}
+    # Slack API
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - { port: 443, protocol: TCP }
+    # gossip between Alertmanager replicas
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $name }}
+      ports:
+        - { port: 9094, protocol: TCP }
+        - { port: 9094, protocol: UDP }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -118,7 +156,20 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - ports:
+    # alerts come from Prometheus only; the API accepts silences without authentication, so no other pod may reach it
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
         - protocol: TCP
           port: 9093
+    # gossip between Alertmanager replicas
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $name }}
+      ports:
+        - { port: 9094, protocol: TCP }
+        - { port: 9094, protocol: UDP }
 {{- end }}

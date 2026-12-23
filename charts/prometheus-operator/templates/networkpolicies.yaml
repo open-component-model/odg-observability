@@ -1,0 +1,14 @@
+{{- if .Values.networkPolicy.defaultDeny }}
+# Namespace-wide default-deny. The allow rules live next to the component they belong to
+# (prometheus.yaml, alertmanager.yaml, deployment.yaml, perses.yaml) and in the telemetry chart (metrics-operator).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+{{- end }}

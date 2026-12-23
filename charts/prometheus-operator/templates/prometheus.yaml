@@ -26,6 +26,9 @@ spec:
   serviceMonitorSelector:
     matchLabels:
       app: {{ $podName }}
+  additionalScrapeConfigs:
+    name: prometheus-additional-scrape-configs
+    key: scrape-configs.yaml
   scrapeConfigSelector:
     matchLabels:
       app: {{ $podName }}
@@ -52,6 +55,13 @@ spec:
         name: alertmanager-operated
         port: web
   {{- end }}
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
   resources:
     requests:
       memory: 500Mi
@@ -71,7 +81,24 @@ spec:
   policyTypes:
     - Egress
   egress:
-    - {}  # Allows all egress traffic to any destination and port
+    {{- include "netpol.egress.dns" . | nindent 4 }}
+    {{- include "netpol.egress.apiserver" . | nindent 4 }}
+    # scrape targets and Alertmanager: the pods of this stack (the receiving side still has its own ingress policy)
+    - to:
+        - podSelector: {}
+    # scrape targets in the extra ServiceMonitor namespaces
+    {{- range .Values.prometheus.extraMonitorNamespaces }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+    {{- end }}
+    # kubelet cAdvisor (see templates/scrapeconfigs.yaml); node IPs vary per landscape
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - { port: 10250, protocol: TCP }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

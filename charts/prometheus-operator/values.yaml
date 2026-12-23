@@ -44,6 +44,14 @@ prometheus-config-reloader:
 
 scrapeInterval: 15s
 
+networkPolicy:
+  # Namespace-wide default-deny (ingress and egress). Every component gets its own allow rules, see the NetworkPolicies in
+  # templates/. Without it, pods that no policy selects stay open.
+  defaultDeny: true
+  # Namespaces whose pods may reach the Perses UI (:8080). Empty: no in-cluster access, use `kubectl port-forward`
+  # (it bypasses NetworkPolicies).
+  persesAllowFromNamespaces: []
+
 alertmanager:
   enabled: false
   image:
@@ -98,6 +106,12 @@ kube-state-metrics:
       enabled: false
   # watch only the namespace this chart is deployed into; set to false to watch all namespaces
   releaseNamespace: true
+  resources:
+    requests:
+      memory: 64Mi
+      cpu: 10m
+    limits:
+      memory: 256Mi
   # keep namespace-scoped collectors minimal; drop cluster-wide resources not needed for pod health
   collectors:
     - pods
@@ -150,6 +164,10 @@ perses-app:
     # upstream default is {} (no security context at all)
     securityContext:
       allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
       capabilities:
         drop:
           - ALL
@@ -178,8 +196,10 @@ perses-app:
       # can only appear at this cadence (or on pod restart). 1m keeps first-boot UX usable.
       interval: 1m
     security:
+      # Perses has no authentication here, so the UI is read-only: dashboards come from provisioning (templates/perses-dashboards.yaml)
+      # and cannot be edited or deleted by whoever reaches port 8080.
       enable_auth: false
-      readonly: false
+      readonly: true
   resources:
     # memory: dashboards, cached provisioning + file-DB state in memory
     # cpu: dashboard queries proxy Prometheus, so requests matter; no limits so it can burst

@@ -1,25 +1,41 @@
-apiVersion: monitoring.coreos.com/v1alpha1
-kind: ScrapeConfig
+# kubelet cAdvisor (container_* metrics) scrape job.
+#
+# This is a raw Prometheus job (Prometheus.spec.additionalScrapeConfigs) instead of a ScrapeConfig CR on purpose: the
+# ScrapeConfig CRD can only read a bearer token from a Secret, which forced a long-lived `kubernetes.io/service-account-token`
+# Secret. A raw job can read the pod's own projected ServiceAccount token from file, which is short-lived and rotated by
+# the kubelet. This Secret therefore holds scrape configuration only, no credentials.
+#
+# The job name differs from the one the former ScrapeConfig CR produced (`scrapeConfig/<namespace>/kubelet-cadvisor`) on purpose:
+# during an upgrade both exist for a moment, and Prometheus rejects a config with duplicate job names and crash-loops.
+#
+# TLS: the kubelet serving certificates on Gardener shoots are issued by a separate CA (`CN=ca-kubelet`), not by the cluster
+# CA (`CN=ca`) that the ServiceAccount ca.crt contains. Checked on pre-prod: a TLS handshake against each node's :10250 fails
+# with "unable to get local issuer certificate" against that ca.crt. Verification would need the kubelet CA mounted into
+# Prometheus, so `insecure_skip_verify` stays for now. The exposure is limited to the node's kubelet port: the egress
+# NetworkPolicy of the Prometheus pods only allows TCP/10250 to the nodes.
+apiVersion: v1
+kind: Secret
 metadata:
-  name: kubelet-cadvisor
+  name: prometheus-additional-scrape-configs
   namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
-spec:
-  authorization:
-    credentials:
-      key: token
-      name: prometheus-token
-  kubernetesSDConfigs:
-    - role: Node
-  metricsPath: /metrics/cadvisor
-  relabelings:
-    - action: replace
-      regex: (.+):(\d+)
-      replacement: ${1}:10250
-      sourceLabels: [__address__]
-      targetLabel: __address__
-  scheme: HTTPS
-  scrapeInterval: {{ default "30s" .Values.scrapeInterval }}
-  tlsConfig:
-    insecureSkipVerify: true
+type: Opaque
+stringData:
+  scrape-configs.yaml: |
+    - job_name: kubelet-cadvisor
+      scheme: https
+      metrics_path: /metrics/cadvisor
+      scrape_interval: {{ default "30s" .Values.scrapeInterval }}
+      authorization:
+        credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_config:
+        insecure_skip_verify: true
+      kubernetes_sd_configs:
+        - role: node
+      relabel_configs:
+        - action: replace
+          source_labels: [__address__]
+          regex: (.+):(\d+)
+          replacement: ${1}:10250
+          target_label: __address__
