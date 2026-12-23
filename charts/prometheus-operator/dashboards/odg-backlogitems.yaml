@@ -147,7 +147,9 @@ spec:
                 datasource:
                   kind: PrometheusDatasource
                   name: prometheus
-                query: sum(odg_backlogitems{exported_service=~"$service"})
+                # The metrics operator emits no series while there are no BacklogItems, so fall
+                # back to 0: an empty queue is a valid state, not missing data.
+                query: sum(odg_backlogitems{exported_service=~"$service"}) or vector(0)
     worst_service_stat:
       kind: Panel
       spec:
