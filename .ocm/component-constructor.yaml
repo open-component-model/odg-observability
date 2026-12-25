@@ -86,8 +86,8 @@ resources:
       imageReference: docker.io/persesdev/perses:v0.54.0@sha256:6def46a662a22e790b49c01865c80f547d11d16a83213ac102a0e722d27ece13
   - name: k8s-sidecar
     type: ociImage
-    version: 2.14.3
+    version: 2.18.0
     relation: external
     access:
       type: OCIImage/v1
-      imageReference: docker.io/kiwigrid/k8s-sidecar:2.14.3@sha256:84df4f4f53bedc59e72f594f58047a1f98f8aebc4326533f0c7170b2748e6840
+      imageReference: docker.io/kiwigrid/k8s-sidecar:2.18.0@sha256:feebe5b3272312b289e4a56558fa0973310d4409815150140a8dd37d26c5fee6
