@@ -31,3 +31,59 @@ subjects:
   - kind: ServiceAccount
     name: {{ include "operator.fullname" (index .Subcharts "metrics-operator") }}
     namespace: {{ .Release.Namespace }}
+# The subchart's own RBAC is disabled (metrics-operator.rbac.create: false): it hardcodes a ClusterRole with get/list/watch on
+# every resource (including Secrets) and `*` on CustomResourceDefinitions. The operator only needs the rules below.
+{{- $operator := index .Subcharts "metrics-operator" }}
+{{- $name := include "operator.fullname" $operator }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "telemetry.labels" . | nindent 4 }}
+rules:
+  # its own API group, including DataSink and the (re)mote/federated cluster access kinds the controllers watch
+  - apiGroups: ["metrics.open-control-plane.io"]
+    resources: ["*"]
+    verbs: ["*"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  # CRD discovery; installing the CRDs is only needed when the subchart's init container does it (crds.manage)
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+  {{- if (index .Values "metrics-operator").crds.manage }}
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["create", "update", "patch"]
+  {{- end }}
+  {{- if .Values.metrics.enabled }}
+  # the resources the Metric CRs in this chart count. The operator lists them cluster-wide (see metrics-pods.yaml),
+  # so this cannot be a namespaced Role. No access to Secrets.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["delivery-gear.gardener.cloud"]
+    resources: ["backlogitems"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "telemetry.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "operator.serviceAccountName" $operator }}
+    namespace: {{ .Release.Namespace }}

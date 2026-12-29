@@ -45,7 +45,16 @@ spec:
   policyTypes:
     - Egress
   egress:
-    - {}  # Allows all egress traffic to any destination and port
+    {{- include "netpol.egress.dns" . | nindent 4 }}
+    # the provisioning sidecar watches the dashboard ConfigMaps
+    {{- include "netpol.egress.apiserver" . | nindent 4 }}
+    # the Prometheus datasource
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - { port: 9090, protocol: TCP }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -60,10 +69,25 @@ spec:
       app.kubernetes.io/name: perses-app
   policyTypes:
     - Ingress
+  # Perses has no authentication, so its only in-cluster client is Prometheus (it scrapes /metrics, see the perses ServiceMonitor).
+  # The UI is reached with `kubectl port-forward`; more namespaces can be allowed with networkPolicy.persesAllowFromNamespaces.
   ingress:
-    - ports:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
         - protocol: TCP
           port: 8080
+    {{- range .Values.networkPolicy.persesAllowFromNamespaces }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- end }}
 ---
 # perses is a datasource *client* of prometheus — allow traffic into prometheus from
 # perses pods. Prometheus's own allow-ingress-to-prometheus policy accepts the port but

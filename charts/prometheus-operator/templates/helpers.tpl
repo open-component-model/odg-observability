@@ -49,3 +49,40 @@ operator parses as semver to gate features. Drops a pinned digest (`@sha256:...`
 {{- define "image.version" -}}
 {{- regexFind "^v?[0-9]+\\.[0-9]+\\.[0-9]+" (required "$.tag is required" $.tag) -}}
 {{- end -}}
+
+{{/*
+Egress rules shared by the NetworkPolicies of this chart. Usage:
+  egress:
+    {{- include "netpol.egress.dns" . | nindent 4 }}
+    {{- include "netpol.egress.apiserver" . | nindent 4 }}
+No CIDR is pinned: pod, service and apiserver addresses differ per landscape, so the rules are port-scoped.
+*/}}
+{{- define "netpol.egress.dns" -}}
+# DNS: kube-dns ClusterIP and, on Gardener, the node-local DNS cache (169.254.20.10, ports 8053/5353)
+- to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+  ports:
+    - { port: 53, protocol: UDP }
+    - { port: 53, protocol: TCP }
+- to:
+    - ipBlock:
+        cidr: 169.254.20.10/32
+  ports:
+    - { port: 53, protocol: UDP }
+    - { port: 53, protocol: TCP }
+    - { port: 8053, protocol: UDP }
+    - { port: 8053, protocol: TCP }
+    - { port: 5353, protocol: UDP }
+    - { port: 5353, protocol: TCP }
+{{- end -}}
+
+{{- define "netpol.egress.apiserver" -}}
+# kube-apiserver: Gardener injects its (possibly public) address into every pod, 443 on most clusters, 6443 on Gardener shoots
+- to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+  ports:
+    - { port: 443, protocol: TCP }
+    - { port: 6443, protocol: TCP }
+{{- end -}}

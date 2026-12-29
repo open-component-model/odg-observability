@@ -216,7 +216,56 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   policyTypes: [Egress]
   egress:
-    - {}   # any: SAP service CIDRs are not RFC1918-stable (gardener/BTP vary)
+    # DNS (+ the Gardener node-local DNS cache, see the collector policy above for why both are listed)
+    - to:
+        - ipBlock: { cidr: 0.0.0.0/0 }
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+{{- if .Values.gardener.enabled }}
+    - to:
+        - ipBlock: { cidr: 169.254.20.10/32 }
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+        - { port: 8053, protocol: UDP }
+        - { port: 8053, protocol: TCP }
+        - { port: 5353, protocol: UDP }
+        - { port: 5353, protocol: TCP }
+{{- end }}
+    # kube-apiserver (lists the target resources of the Metric CRs); address and port (443/6443) differ per landscape
+    - to:
+        - ipBlock: { cidr: 0.0.0.0/0 }
+      ports:
+        - { port: 443, protocol: TCP }
+        - { port: 6443, protocol: TCP }
+    # the DataSink's OTLP endpoint
+{{- $endpoint := .Values.metrics.dataSink.endpoint | default "" }}
+{{- $port := regexReplaceAll "^.*:([0-9]+)$" $endpoint "${1}" }}
+{{- if not (regexMatch "^[0-9]+$" $port) }}{{- $port = "4317" }}{{- end }}
+{{- if regexMatch "\\.svc(\\.cluster\\.local)?(:[0-9]+)?$" $endpoint }}
+    # in-cluster Service <name>.<namespace>.svc: allow that namespace on the endpoint's port
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ regexReplaceAll "^.*://[^.]+\\.([^.]+)\\.svc.*$" $endpoint "${1}" | quote }}
+      ports:
+        - { port: {{ $port }}, protocol: TCP }
+{{- else if .Values.collector.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: opentelemetry-collector
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - { port: 4317, protocol: TCP }
+{{- else }}
+    # external endpoint: its addresses are not stable, so only the port is restricted
+    - to:
+        - ipBlock: { cidr: 0.0.0.0/0 }
+      ports:
+        - { port: {{ $port }}, protocol: TCP }
+{{- end }}
 {{- end }}
 {{- if and .Values.otelMetrics.enabled .Values.gardener.enabled }}
 ---

@@ -104,3 +104,19 @@ runtime input provides as well. Only `k8s_node_condition` ("Nodes Ready" panel) 
   kubectl -n <ns> create secret generic my-slack-credentials \
     --from-literal=apiURL=https://slack.com/api/chat.postMessage --from-literal=token=xoxb-...
   ```
+
+## Network policies and access to the UIs
+
+The release namespace gets a namespace-wide default-deny NetworkPolicy (`networkPolicy.defaultDeny`, default `true`) plus scoped allow rules
+for each component. Prometheus, Alertmanager and Perses have no authentication, so the policies are the access control:
+
+- Alertmanager (`:9093`) only accepts traffic from Prometheus. Its API takes silences without authentication.
+- Perses (`:8080`) only accepts Prometheus (its `/metrics` scrape) and runs read-only (`perses-app.config.security.readonly`). Add namespaces that need to reach
+  it to `networkPolicy.persesAllowFromNamespaces`.
+- Prometheus (`:9090`) accepts Perses, itself and the namespaces in `prometheus.otlp.allowFromNamespaces`.
+
+`kubectl port-forward` goes through the kubelet and is not affected by NetworkPolicies, so it keeps working for operators.
+
+Prometheus scrapes kubelet cAdvisor with its own projected ServiceAccount token (`templates/scrapeconfigs.yaml`). The kubelet certificate
+is not verified (`insecure_skip_verify`): Gardener kubelet serving certificates are issued by a separate CA (`ca-kubelet`), which is not part of
+the ServiceAccount `ca.crt` (the cluster CA). Verifying them would require mounting the kubelet CA into Prometheus.
